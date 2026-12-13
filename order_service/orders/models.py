@@ -32,7 +32,7 @@ class Order(models.Model):
         help_text='Email khách hàng'
     )
     total_amount = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='total_amount',
@@ -108,13 +108,13 @@ class OrderItem(models.Model):
         help_text='Số lượng sản phẩm trong đơn hàng'
     )
     unit_price = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         db_column='unit_price',
         help_text='Giá sản phẩm tại thời điểm đặt hàng'
     )
     total_price = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         db_column='total_price',
         help_text='Tổng giá trị cho từng sản phẩm (quantity * unit_price)'

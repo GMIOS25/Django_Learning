@@ -288,6 +288,24 @@ class OrderServiceTests(TestCase):
         response = self.client.post('/order_items', data=payload, format='json', **self.auth_headers)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_create_order_item_with_skip_stock_deduction(self):
+        """Thêm mặt hàng với skip_stock_deduction=True vẫn kiểm tra tồn kho nhưng không tự trừ kho."""
+        payload = {
+            "order_id": self.sample_order.id,
+            "product_id": 2,
+            "product_name": "Ban phim co Keychron",
+            "quantity": 1,
+            "unit_price": "4850000.00",
+            "skip_stock_deduction": True
+        }
+        response = self.client.post('/order_items', data=payload, format='json', **self.auth_headers)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.patch_check_stock.assert_called()
+        self.patch_deduct_stock.assert_not_called()
+        self.sample_order.refresh_from_db()
+        expected_total = Decimal("42500000.00") + Decimal("4850000.00")
+        self.assertEqual(self.sample_order.total_amount, expected_total)
+
     def test_update_order_item_quantity(self):
         """Cập nhật số lượng của mặt hàng và tính lại tổng tiền đơn hàng."""
         payload = {"quantity": 2}

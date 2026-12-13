@@ -510,6 +510,7 @@ def order_item_list_create_view(request):
         order_id = validated_data['order_id']
         product_id = validated_data['product_id']
         quantity = validated_data.get('quantity', 1)
+        skip_stock_deduction = validated_data.get('skip_stock_deduction', False)
 
         try:
             target_order = Order.objects.get(pk=order_id)
@@ -545,8 +546,9 @@ def order_item_list_create_view(request):
                 )
                 target_order.recalculate_total()
 
-            # Trừ tồn kho trên Product Service
-            ProductServiceClient.deduct_stock(product_id, quantity, token=token)
+            # Trừ tồn kho trên Product Service (trừ khi quy trình bên ngoài tự gọi PUT /products/<id>)
+            if not skip_stock_deduction:
+                ProductServiceClient.deduct_stock(product_id, quantity, token=token)
 
             response_serializer = OrderItemSerializer(order_item)
             return Response({

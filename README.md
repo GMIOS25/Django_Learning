@@ -5,6 +5,7 @@
 > **Bài Thực Hành Số 3:** Xây dựng Dịch vụ Quản lý Sản phẩm theo Kiến trúc Hướng Dịch vụ (SOA)  
 > **Bài Thực Hành Số 4:** Xây dựng Dịch vụ Quản lý Đơn hàng theo Kiến trúc Hướng Dịch vụ (SOA)  
 > **Bài Thực Hành Số 5:** Xây dựng Dịch vụ Báo cáo & Thống kê theo Kiến trúc Hướng Dịch vụ (SOA)  
+> **Bài Thực Hành Số 6:** Kết nối Quy trình Bán hàng và Kiểm thử các Dịch vụ (SOA Orchestrator & Web Client)  
 
 ---
 
@@ -28,7 +29,7 @@
 
 Dự án này là chuỗi thực hành hoàn chỉnh nhằm xây dựng hệ thống **RESTful API phân tán theo kiến trúc hướng dịch vụ (SOA - Service-Oriented Architecture)** sử dụng ngôn ngữ **Python** và nền tảng **Django / Django REST Framework (DRF)**.
 
-Dự án tích hợp đầy đủ nội dung của **cả 5 bài thực hành**:
+Dự án tích hợp đầy đủ nội dung của **cả 6 bài thực hành**:
 - **Bài thực hành số 1:** Thiết lập môi trường Python/Django, cài đặt REST Framework, xây dựng API đầu tiên in dòng chuỗi JSON `{"message": "hello-world"}` và kiểm thử qua Postman / Swagger.
 - **Bài thực hành số 2:** Mở rộng hệ thống thành **Authentication Service (Cổng 8000)**:
   - Cơ chế định tuyến linh hoạt (**Router & URL Rewrite**).
@@ -55,6 +56,11 @@ Dự án tích hợp đầy đủ nội dung của **cả 5 bài thực hành**:
   - Cơ chế tích hợp dữ liệu liên dịch vụ: Tự động tổng hợp số liệu từ Order Service (`http://127.0.0.1:8002/orders`) và Product Service (`http://127.0.0.1:8001/products`).
   - Thẩm định quyền truy cập thông qua Auth Service (`http://127.0.0.1:8000/auth`).
   - Tích hợp tài liệu tương tác Swagger UI tại `http://localhost:8003/swagger/`.
+- **Bài thực hành số 6:** Xây dựng **Sales Workflow & Web Client Service (Cổng 8004)** kết nối trọn vẹn quy trình bán hàng và kiểm thử liên dịch vụ:
+  - Chạy trên cổng `localhost:8004/` đóng vai trò Orchestrator + giao diện Web Client thân thiện cho người sử dụng (`http://localhost:8004/`).
+  - Kết nối đầy đủ 5 bước nghiệp vụ: Chọn sản phẩm (`GET :8001/products`) → Tạo đơn hàng & trừ tồn kho (`POST :8002/orders`, `POST :8002/order_items`, `PUT :8001/products/:id`) → Thanh toán & hoàn tất đơn (`PUT :8002/orders/:id`) → Tạo báo cáo đơn hàng & sản phẩm (`POST :8003/reports/orders`, `POST :8003/reports/products`) → Xem thống kê bán hàng (`GET :8003/reports/orders`, `/reports/orders/:id`, `/reports/products`, `/reports/products/:id`).
+  - Giao diện Web Client hiển thị trực quan giỏ hàng, tính toán doanh thu/chi phí/lợi nhuận/biên lợi nhuận, biểu đồ hiệu quả sản phẩm và **Nhật ký API liên dịch vụ (Live SOA API Trace)**.
+  - Tích hợp Swagger UI tại `http://localhost:8004/swagger/`, bộ Postman Collection tại [Lab6_SOA_Workflow.postman_collection.json](file:///d:/CODES/Py/Django_Learning/docs/Lab6_SOA_Workflow.postman_collection.json) và kiểm thử E2E thực tế 5 dịch vụ qua [e2e_test_workflow.py](file:///d:/CODES/Py/Django_Learning/e2e_test_workflow.py).
 
 ---
 
@@ -120,22 +126,35 @@ Dự án tích hợp đầy đủ nội dung của **cả 5 bài thực hành**:
 | **9. RESTful API `POST /reports/products`** |  **100% Đạt** | Tạo báo cáo sản phẩm mới dựa trên dữ liệu từ Product Service (8001) và Order Service (8002). |
 | **10. RESTful API `DELETE /reports/products/:id`** |  **100% Đạt** | Xóa báo cáo sản phẩm khỏi database. |
 | **11. Xác thực qua service ở Bài thực hành số 2** |  **100% Đạt** | Lớp xác thực [AuthServiceAuthentication](file:///d:/CODES/Py/Django_Learning/report_service/reports/authentication.py) thẩm định token JWT qua `http://127.0.0.1:8000/auth`. |
-| **12. Swagger UI & Kiểm thử tự động** |  **100% Đạt** | Giao diện tương tác Swagger UI tại `http://localhost:8003/swagger/`. Bộ 21 bài Unit & Integration Tests đạt 100% tại [report_service/reports/tests.py](file:///d:/CODES/Py/Django_Learning/report_service/reports/tests.py). |
+| **12. Swagger UI & Kiểm thử tự động** |  **100% Đạt** | Giao diện tương tác Swagger UI tại `http://localhost:8003/swagger/`. Bộ 22 bài Unit & Integration Tests đạt 100% tại [report_service/reports/tests.py](file:///d:/CODES/Py/Django_Learning/report_service/reports/tests.py). |
+
+### Đối chiếu Bài Thực Hành Số 6:
+| Yêu cầu trong PDF Bài 6 | Tình trạng | Vị trí triển khai trong Codebase |
+| :--- | :---: | :--- |
+| **1. Bước 1: Chọn sản phẩm (`GET localhost:8001/products`)** | **100% Đạt** | Gọi qua `SOAClient.get_products` tại [workflow_service/sales/service_clients.py](file:///d:/CODES/Py/Django_Learning/workflow_service/sales/service_clients.py) và hiển thị lưới sản phẩm thân thiện trên Web Client (`GET /workflow/products`). |
+| **2. Bước 2: Tạo đơn hàng (`POST /orders`, `POST /order_items`, `PUT /products/:id`)** | **100% Đạt** | Điều phối tại `_execute_checkout` trong [workflow_service/sales/views.py](file:///d:/CODES/Py/Django_Learning/workflow_service/sales/views.py), đảm bảo trừ kho chính xác một lần (`skip_stock_deduction=True` + `PUT /products/:id`) và rollback an toàn nếu lỗi. |
+| **3. Bước 3: Cập nhật trạng thái thanh toán & vận chuyển (`PUT localhost:8002/orders/:id`)** | **100% Đạt** | Endpoint `PUT /workflow/orders/<id>/status` mô phỏng thanh toán & vận chuyển bên thứ 3 và cập nhật trạng thái đơn sang `completed`. |
+| **4. Bước 4: Tạo báo cáo đơn hàng & sản phẩm (`POST /reports/orders`, `POST /reports/products`)** | **100% Đạt** | Điều phối tại `_execute_create_reports` truyền đầy đủ `{product_id, total_sold, revenue, cost}`, chống tạo trùng báo cáo (`409 Conflict`) và tính chính xác lợi nhuận / biên lợi nhuận. |
+| **5. Bước 5: Thống kê bán hàng (`GET /reports/orders`, `/orders/:id`, `/products`, `/products/:id`)** | **100% Đạt** | Tổng hợp KPI Dashboard, biểu đồ theo sản phẩm, bảng báo cáo và modal chi tiết qua `/workflow/statistics`, `/workflow/statistics/orders/<id>`, `/workflow/statistics/products/<id>`. |
+| **6. Giao diện thân thiện (Client) & Kiểm thử Postman / Swagger / Trình duyệt** | **100% Đạt** | Giao diện Web Client tại `http://localhost:8004/` ([index.html](file:///d:/CODES/Py/Django_Learning/workflow_service/sales/templates/sales/index.html)), Swagger UI `:8004/swagger/`, Postman Collection [Lab6_SOA_Workflow.postman_collection.json](file:///d:/CODES/Py/Django_Learning/docs/Lab6_SOA_Workflow.postman_collection.json) và script E2E [e2e_test_workflow.py](file:///d:/CODES/Py/Django_Learning/e2e_test_workflow.py). |
 
 ---
 
 ## 3. KIẾN TRÚC HỆ THỐNG & LUỒNG XỬ LÝ (WORKFLOW SOA)
 
-### 3.1. Sơ đồ kiến trúc SOA (Kiến trúc hướng dịch vụ 4 Services độc lập)
+### 3.1. Sơ đồ kiến trúc SOA (Kiến trúc hướng dịch vụ 5 Services độc lập)
 ```text
 +----------------------------------------------------------------------------------------------------------------------------------------------------+
-|                                                      CLIENT (Postman / Browser / Swagger UI)                                                       |
+|                             CLIENT (Web Client UI :8004 / Postman / Browser / Swagger UI :8000-:8004)                                              |
 +----------------------------------------------------------------------------------------------------------------------------------------------------+
            |                                             |                                               |                             |
-  (1) POST /login (lấy JWT)                     (3) CRUD Sản phẩm                               (5) CRUD Đơn hàng             (7) Xem & Tạo Báo cáo
-  http://localhost:8000/login                   http://localhost:8001/products                  http://localhost:8002/orders  http://localhost:8003/reports
-           |                                             |                                               |                             |
-           v                                             v                                               v                             v
+           |      +----------------------------------------------------------------------------------------------------------------------+     |
+           |      |                           DỊCH VỤ 5: WORKFLOW & CLIENT SERVICE (Port :8004 - Bài 6)                                  |     |
+           |      |  - Giao diện Web Client: http://localhost:8004/  |  - Swagger UI: :8004/swagger/                                     |     |
+           |      |  - Điều phối 5 bước: Login -> Sản phẩm -> Tạo đơn & Trừ kho -> Hoàn tất -> Tạo báo cáo -> Thống kê (Live API Trace) |     |
+           |      +----------------------------------------------------------------------------------------------------------------------+     |
+           |                 |                           |                                               |                             |
+           v                 v                           v                                               v                             v
 +-------------------------------+             +-------------------------------+               +-------------------------------+   +-------------------------------+
 |    DỊCH VỤ 1: AUTH SERVICE    |             |  DỊCH VỤ 2: PRODUCT SERVICE   |               |   DỊCH VỤ 3: ORDER SERVICE    |   |  DỊCH VỤ 4: REPORTING SERVICE |
 |     (Chạy tại cổng :8000)     |  (4) /auth  |     (Chạy tại cổng :8001)     | (6b) check/   |     (Chạy tại cổng :8002)     |   |     (Chạy tại cổng :8003)     |
@@ -382,19 +401,39 @@ Django_Learning/
 │       ├── urls.py                     # Tuyến đường /reports/orders và /reports/products
 │       └── views.py                    # Controller thống kê doanh thu, chi phí, lợi nhuận
 │
-├── docs/                               # Tài liệu đề bài gốc
+├── docs/                               # Tài liệu đề bài gốc & Postman Collection
 │   ├── BÀI THỰC HÀNH SỐ 1.pdf
 │   ├── BÀI THỰC HÀNH SỐ 2.pdf
 │   ├── BÀI THỰC HÀNH SỐ 3.pdf
 │   ├── BÀI THỰC HÀNH SỐ 4.pdf
-│   └── BÀI THỰC HÀNH SỐ 5.pdf
+│   ├── BÀI THỰC HÀNH SỐ 5.pdf
+│   ├── BÀI THỰC HÀNH SỐ 6.pdf
+│   └── Lab6_SOA_Workflow.postman_collection.json
 │
-├── run_all_services.bat                # Script chạy đồng thời cả 4 services (Port 8000, 8001, 8002, 8003)
+├── workflow_service/                   # SERVICE 5: Điều phối Quy trình & Web Client (Bài 6 - Port 8004)
+│   ├── manage.py                       # CLI riêng cho Workflow Service (Port 8004)
+│   ├── workflow_project/               # Cấu hình dự án Service 5
+│   │   ├── settings.py                 # Kết nối 4 dịch vụ SOA (:8000-:8003), Swagger :8004
+│   │   ├── urls.py                     # Root Web Client UI (/), /service-info/, /swagger/
+│   │   └── asgi.py & wsgi.py
+│   └── sales/                          # Ứng dụng điều phối & giao diện người dùng
+│       ├── templates/sales/index.html  # Giao diện Web Client thân thiện tiếng Việt
+│       ├── static/sales/styles.css     # Giao diện Responsive SOA Sales Hub
+│       ├── static/sales/app.js         # Xử lý giỏ hàng, thanh toán, báo cáo, biểu đồ & Live Trace
+│       ├── service_clients.py          # SOAClient gọi HTTP sang 4 dịch vụ & ghi api_trace
+│       ├── serializers.py              # Serializer quy trình Bài 6
+│       ├── views.py                    # Controllers /workflow/* & full-purchase
+│       ├── urls.py                     # Tuyến đường /workflow/...
+│       └── tests.py                    # 20 bài kiểm thử tự động cho Service 5
+│
+├── e2e_test_workflow.py                # Script kiểm thử E2E thực tế giữa cả 5 dịch vụ SOA
+├── run_all_services.bat                # Script chạy đồng thời cả 5 services (Port 8000-8004)
 ├── run_auth_service.bat                # Script chạy riêng Service 1 (Cổng 8000)
 ├── run_product_service.bat             # Script chạy riêng Service 2 (Cổng 8001)
 ├── run_order_service.bat               # Script chạy riêng Service 3 (Cổng 8002)
 ├── run_report_service.bat              # Script chạy riêng Service 4 (Cổng 8003)
-├── run_tests.bat                       # Script chạy 70 bài test của cả 4 services
+├── run_workflow_service.bat            # Script chạy riêng Service 5 (Cổng 8004)
+├── run_tests.bat                       # Script chạy 93 bài unit tests của cả 5 services
 ├── db.sqlite3                          # Database của Auth Service
 ├── manage.py                           # CLI của Auth Service
 ├── requirements.txt                    # Thư viện phụ thuộc (Django, DRF, PyJWT, requests...)
@@ -507,7 +546,7 @@ Dự án tích hợp sẵn 4 câu lệnh tạo nhanh tài khoản, danh mục s�
 
 ---
 
-### Bước 5: Khởi động hệ thống (Chạy cả 4 Services)
+### Bước 5: Khởi động hệ thống (Chạy cả 5 Services)
 
 Bạn có thể lựa chọn 1 trong 2 cách sau:
 
@@ -516,11 +555,12 @@ Bạn có thể lựa chọn 1 trong 2 cách sau:
   ```cmd
   run_all_services.bat
   ```
-  Script sẽ tự động mở 4 cửa sổ terminal độc lập:
+  Script sẽ tự động mở 5 cửa sổ terminal độc lập:
   - Cửa sổ 1: Auth Service tại `http://localhost:8000` (Swagger: `http://localhost:8000/swagger/`)
   - Cửa sổ 2: Product Service tại `http://localhost:8001` (Swagger: `http://localhost:8001/swagger/`)
   - Cửa sổ 3: Order Service tại `http://localhost:8002` (Swagger: `http://localhost:8002/swagger/`)
   - Cửa sổ 4: Reporting Service tại `http://localhost:8003` (Swagger: `http://localhost:8003/swagger/`)
+  - Cửa sổ 5: **Workflow & Web Client Service** tại `http://localhost:8004/` (Swagger: `http://localhost:8004/swagger/`)
 
 - **Cách 2: Khởi động thủ công qua lệnh Terminal riêng biệt:**
   - **Terminal 1 (Auth Service - Cổng 8000):**
@@ -538,6 +578,10 @@ Bạn có thể lựa chọn 1 trong 2 cách sau:
   - **Terminal 4 (Reporting Service - Cổng 8003):**
     ```bash
     python report_service/manage.py runserver 8003
+    ```
+  - **Terminal 5 (Workflow & Client Service - Cổng 8004):**
+    ```bash
+    python workflow_service/manage.py runserver 8004
     ```
 
 ---
@@ -604,6 +648,22 @@ Bạn có thể lựa chọn 1 trong 2 cách sau:
 | **Swagger UI** | `GET` | `/swagger/` hoặc `/docs/` | Giao diện tài liệu Swagger Service 4 | Public |
 | **OpenAPI Schema** | `GET` | `/api/schema/` | Tải về cấu hình OpenAPI Service 4 | Public |
 | **Django Admin** | `GET` | `/admin/` | Trang quản trị dữ liệu Báo cáo | Cần Superuser |
+
+#### E. DỊCH VỤ 5: SALES WORKFLOW & WEB CLIENT SERVICE (`http://localhost:8004`)
+| Chức năng | Phương thức | Đường dẫn (URL) | Mô tả tóm tắt | Quyền truy cập |
+| :--- | :---: | :--- | :--- | :---: |
+| **Giao diện Web Client** | `GET` | `/` | Giao diện người dùng (Client) cho toàn bộ quy trình Bài 6 | Public (Đăng nhập trên UI) |
+| **Kiểm tra 4 dịch vụ** | `GET` | `/workflow/health` | Kiểm tra trạng thái hoạt động của cổng 8000–8003 | Public |
+| **Đăng nhập SOA** | `POST` | `/workflow/login` | Mã hóa mật khẩu (`base64`/`md5`/`plain`) và gọi `:8000/login` | Public |
+| **Bước 1: Chọn sản phẩm** | `GET` | `/workflow/products` | Gọi `GET :8001/products` kèm gắn trạng thái tồn kho | **Cần Bearer Token** |
+| **Danh sách đơn hàng** | `GET` | `/workflow/orders` | Gọi `GET :8002/orders` đối chiếu trạng thái báo cáo | **Cần Bearer Token** |
+| **Bước 2: Đặt hàng & trừ kho** | `POST` | `/workflow/orders/checkout` | Điều phối `POST /orders` → `POST /order_items` → `PUT /products/:id` | **Cần Bearer Token** |
+| **Bước 3: Hoàn tất đơn hàng** | `PUT` | `/workflow/orders/<id>/status` | Mô phỏng thanh toán/vận chuyển & gọi `PUT :8002/orders/:id` | **Cần Bearer Token** |
+| **Bước 4: Tạo báo cáo** | `POST` | `/workflow/orders/<id>/reports` | Gọi `POST :8003/reports/orders` & `POST :8003/reports/products` | **Cần Bearer Token** |
+| **Bước 5: Thống kê bán hàng** | `GET` | `/workflow/statistics` | Tổng hợp KPI, biểu đồ, báo cáo đơn & sản phẩm | **Cần Bearer Token** |
+| **Chi tiết BC đơn / SP** | `GET` | `/workflow/statistics/orders/<id>` & `/products/<id>` | Gọi `GET :8003/reports/orders/:id` & `/reports/products/:id` | **Cần Bearer Token** |
+| **Chạy trọn quy trình 5 bước** | `POST` | `/workflow/full-purchase` | Tự động thực thi Bước 1 → Bước 5 trong một lần gọi | **Cần Bearer Token** |
+| **Swagger UI** | `GET` | `/swagger/` hoặc `/docs/` | Giao diện tài liệu Swagger Service 5 | Public |
 
 ---
 
@@ -982,17 +1042,34 @@ Bạn có thể lựa chọn 1 trong 2 cách sau:
 
 ---
 
-## 9. HƯỚNG DẪN KIỂM THỬ VỚI POSTMAN & SWAGGER UI
+#### 8.14. API Điều phối Quy trình Bán hàng (Workflow Service - Cổng 8004)
+- **Web Client (Trình duyệt):** Truy cập trực tiếp `http://localhost:8004/` để thao tác mua hàng, quản lý giỏ hàng, thanh toán, lập báo cáo, xem biểu đồ thống kê và theo dõi nhật ký gọi API liên dịch vụ (Live SOA API Trace).
+- **POST /workflow/full-purchase:** Thực thi trọn vẹn 5 bước Bài 6 trong một API duy nhất (có kiểm tra tồn kho và cơ chế rollback tự động nếu xảy ra lỗi ở dịch vụ phía sau).
 
-### 9.1. Kiểm thử trực quan trên Swagger UI
+---
 
-Hệ thống cung cấp **4 giao diện Swagger UI riêng biệt** cho 4 dịch vụ độc lập:
+## 9. HƯỚNG DẪN KIỂM THỬ VỚI WEB CLIENT, POSTMAN & SWAGGER UI
+
+### 9.1. Kiểm thử trực quan trên Trình duyệt & Swagger UI
+
+Hệ thống cung cấp **Giao diện Web Client** và **5 giao diện Swagger UI riêng biệt**:
+0. **Web Client (Bài thực hành số 6):** `http://localhost:8004/`
 1. **Auth Service Swagger:** `http://localhost:8000/swagger/`
 2. **Product Service Swagger:** `http://localhost:8001/swagger/`
 3. **Order Service Swagger:** `http://localhost:8002/swagger/`
 4. **Reporting Service Swagger:** `http://localhost:8003/swagger/`
+5. **Workflow Service Swagger:** `http://localhost:8004/swagger/`
 
-#### Các bước thực hiện:
+#### Các bước thực hiện trên Web Client (`http://localhost:8004/`):
+1. Chạy `run_all_services.bat` và mở trình duyệt tại `http://localhost:8004/`.
+2. Kiểm tra 4 đèn trạng thái dịch vụ ở thanh trên cùng đều sáng xanh (`Auth :8000`, `Product :8001`, `Order :8002`, `Report :8003`).
+3. Đăng nhập với tài khoản mẫu `testuser` / `123456` (chế độ `Base64`).
+4. Ở tab **Mua hàng & Tạo đơn (Bước 1–2)**: chọn sản phẩm vào giỏ, điền tên/email khách hàng và bấm **Tạo đơn hàng & Cập nhật tồn kho** (hoặc bấm **Chạy trọn quy trình 5 bước**).
+5. Ở tab **Thanh toán & Vận chuyển (Bước 3)**: bấm **Thanh toán & Hoàn thành (`completed`)**.
+6. Ở tab **Tạo Báo cáo (Bước 4)**: kiểm tra doanh thu/giá gốc/lợi nhuận dự kiến và bấm **Tạo Báo cáo Đơn hàng & Sản phẩm**.
+7. Ở tab **Thống kê Bán hàng (Bước 5)**: xem các thẻ KPI, biểu đồ sản phẩm và nhấn **Chi tiết** trên từng báo cáo; mở khung **Live SOA API Trace** bên dưới để đối soát từng request HTTP thực tế giữa các dịch vụ.
+
+#### Các bước kiểm thử trên Swagger UI:
 1. Truy cập Swagger của Auth Service tại `http://localhost:8000/swagger/`.
 2. Mở endpoint `POST /` (Login), nhấn **Try it out**, nhập tài khoản `testuser` và mật khẩu `MTIzNDU2`, bấm **Execute** và sao chép mã `token` được trả về.
 3. Mở Swagger của bất kỳ service nào (Product :8001, Order :8002, hoặc Reporting :8003).
@@ -1008,22 +1085,27 @@ Hệ thống cung cấp **4 giao diện Swagger UI riêng biệt** cho 4 dịch 
 ---
 
 ### 9.2. Kiểm thử luồng SOA hoàn chỉnh trên Postman
-1. **Bước 1 (Auth):** Gửi `POST http://localhost:8000/login` lấy token JWT.
-2. **Bước 2 (Product Service):** Gọi `GET http://localhost:8001/products` kiểm tra tồn kho.
-3. **Bước 3 (Order Service):** Gửi `POST http://localhost:8002/orders` tạo đơn hàng.
-4. **Bước 4 (Reporting Service):** Gửi `POST http://localhost:8003/reports/orders` với `{"order_id": 1}` để sinh báo cáo doanh thu, chi phí và lợi nhuận tự động.
+Bạn có thể import trực tiếp tệp Postman Collection dựng sẵn tại [docs/Lab6_SOA_Workflow.postman_collection.json](file:///d:/CODES/Py/Django_Learning/docs/Lab6_SOA_Workflow.postman_collection.json) (đã tích hợp sẵn script tự động lưu `jwt_token`, `product_id`, `order_id`, `order_report_id`, `product_report_id`) hoặc chạy thủ công theo thứ tự Bài 6:
+1. **Bước 0 (Auth):** `POST http://localhost:8000/login` lấy token JWT.
+2. **Bước 1 (Product):** `GET http://localhost:8001/products` để chọn sản phẩm.
+3. **Bước 2 (Order & Stock):** `POST http://localhost:8002/orders` → `POST http://localhost:8002/order_items` (`skip_stock_deduction: true`) → `PUT http://localhost:8001/products/:id` (cập nhật lại số lượng tồn kho).
+4. **Bước 3 (Complete):** `PUT http://localhost:8002/orders/:id` với `{"status": "completed"}`.
+5. **Bước 4 (Reports):** `POST http://localhost:8003/reports/orders` (`auto_create_product_reports: false`) → `POST http://localhost:8003/reports/products` (`{order_report_id, product_id, total_sold, revenue, cost}`).
+6. **Bước 5 (Statistics):** Gọi lần lượt `GET /reports/orders`, `GET /reports/orders/:id`, `GET /reports/products`, `GET /reports/products/:id` trên cổng `:8003`.
 
 ---
 
-## 10. KIỂM THỬ TỰ ĐỘNG (AUTOMATED UNIT TESTS)
+## 10. KIỂM THỬ TỰ ĐỘNG (AUTOMATED UNIT TESTS & E2E)
 
-Dự án trang bị bộ kiểm thử tự động toàn diện với **tổng cộng 70 bài test độc lập**:
+Dự án trang bị bộ kiểm thử tự động toàn diện với **tổng cộng 93 bài unit tests độc lập** cùng kịch bản **kiểm thử E2E thực tế giữa 5 dịch vụ**:
 - **Service 1 (Auth Service):** 9 bài test tại [core/tests.py](file:///d:/CODES/Py/Django_Learning/core/tests.py)
-- **Service 2 (Product Service):** 17 bài test tại [product_service/products/tests.py](file:///d:/CODES/Py/Django_Learning/product_service/products/tests.py)
-- **Service 3 (Order Service):** 23 bài test tại [order_service/orders/tests.py](file:///d:/CODES/Py/Django_Learning/order_service/orders/tests.py)
-- **Service 4 (Reporting Service):** 21 bài test tại [report_service/reports/tests.py](file:///d:/CODES/Py/Django_Learning/report_service/reports/tests.py)
+- **Service 2 (Product Service):** 18 bài test tại [product_service/products/tests.py](file:///d:/CODES/Py/Django_Learning/product_service/products/tests.py)
+- **Service 3 (Order Service):** 24 bài test tại [order_service/orders/tests.py](file:///d:/CODES/Py/Django_Learning/order_service/orders/tests.py)
+- **Service 4 (Reporting Service):** 22 bài test tại [report_service/reports/tests.py](file:///d:/CODES/Py/Django_Learning/report_service/reports/tests.py)
+- **Service 5 (Workflow & Client Service):** 20 bài test tại [workflow_service/sales/tests.py](file:///d:/CODES/Py/Django_Learning/workflow_service/sales/tests.py)
+- **Kiểm thử E2E 5 dịch vụ chạy thật:** [e2e_test_workflow.py](file:///d:/CODES/Py/Django_Learning/e2e_test_workflow.py)
 
-### Chạy toàn bộ 70 tests chỉ với 1 thao tác:
+### Chạy toàn bộ 93 unit tests & E2E:
 - **Trên Windows:** Nhấp đúp vào tệp script:
   ```cmd
   run_tests.bat
@@ -1034,57 +1116,57 @@ Dự án trang bị bộ kiểm thử tự động toàn diện với **tổng c
   python product_service/manage.py test products
   python order_service/manage.py test orders
   python report_service/manage.py test reports
+  python workflow_service/manage.py test sales
+  python e2e_test_workflow.py --spawn
   ```
 
 ### Kết quả chạy kiểm thử thực tế (100% Passed):
 ```text
 ========================================================
-  CHAY TOAN BO UNIT TESTS CHO CA 4 SERVICES (SOA)
+  CHAY TOAN BO UNIT TESTS CHO CA 5 SERVICES (SOA)
 ========================================================
 
-[1/4] Kiem thu Service 1 (Auth Service)...
-Ran 9 tests in 3.426s
-OK
+[1/5] Kiem thu Service 1 (Auth Service)...
+Ran 9 tests ... OK
 
-[2/4] Kiem thu Service 2 (Product Service)...
-Ran 17 tests in 0.193s
-OK
+[2/5] Kiem thu Service 2 (Product Service)...
+Ran 18 tests ... OK
 
-[3/4] Kiem thu Service 3 (Order Service)...
-Ran 23 tests in 0.591s
-OK
+[3/5] Kiem thu Service 3 (Order Service)...
+Ran 24 tests ... OK
 
-[4/4] Kiem thu Service 4 (Reporting Service)...
-Ran 21 tests in 0.236s
-OK
+[4/5] Kiem thu Service 4 (Reporting Service)...
+Ran 22 tests ... OK
+
+[5/5] Kiem thu Service 5 (Workflow & Client Service)...
+Ran 20 tests ... OK
 
 ========================================================
   [THANH CONG] TAT CA CAC BAI KIEM THU DA VUOT QUA (OK)
 ========================================================
 ```
 
-### Danh mục 21 bài test của Service 4 (Reporting Service):
-1. `test_get_order_reports_without_token_returns_401`: Chặn 401 khi xem báo cáo đơn không kèm token.
-2. `test_get_product_reports_without_token_returns_401`: Chặn 401 khi xem báo cáo sản phẩm không kèm token.
-3. `test_get_order_reports_with_invalid_token_returns_401`: Chặn 401 khi token sai lệch hoặc giả mạo.
-4. `test_offline_fallback_jwt_verification`: Tự động giải mã JWT dự phòng nội bộ khi Auth Service offline.
-5. `test_get_all_order_reports_success`: Lấy danh sách báo cáo đơn hàng thành công (200 OK).
-6. `test_get_order_reports_filter_by_order_id`: Lọc danh sách báo cáo đơn hàng theo `order_id`.
-7. `test_get_order_report_detail_success`: Lấy chi tiết báo cáo đơn hàng kèm sản phẩm con.
-8. `test_get_order_report_detail_not_found`: Trả về 404 khi ID báo cáo đơn không tồn tại.
-9. `test_create_order_report_success`: Tạo báo cáo đơn hàng tự động từ dữ liệu Order Service :8002.
-10. `test_create_order_report_with_custom_cost`: Tạo báo cáo đơn hàng với chi phí vốn tùy chọn.
-11. `test_create_order_report_order_not_found`: Trả về lỗi khi đơn hàng không tồn tại trên Order Service.
-12. `test_delete_order_report_success`: Xóa báo cáo đơn hàng và cascade xóa các báo cáo con.
-13. `test_get_all_product_reports_success`: Lấy danh sách tất cả các báo cáo theo sản phẩm.
-14. `test_get_product_reports_filter_by_product_id`: Lọc danh sách báo cáo theo `product_id`.
-15. `test_get_product_report_detail_success`: Lấy chi tiết báo cáo sản phẩm theo ID.
-16. `test_get_product_report_detail_not_found`: Trả về 404 khi ID báo cáo sản phẩm không tồn tại.
-17. `test_create_product_report_success`: Tạo báo cáo sản phẩm mới thành công.
-18. `test_create_product_report_auto_cost`: Tự động tính giá vốn 70% khi không truyền chi phí.
-19. `test_delete_product_report_success`: Xóa báo cáo sản phẩm thành công.
-20. `test_order_report_model_calculate_profit`: Kiểm thử công thức `total_profit = total_revenue - total_cost`.
-21. `test_product_report_model_calculate_profit`: Kiểm thử công thức `profit = revenue - cost`.
+### Danh mục 20 bài test của Service 5 (Workflow & Client Service - Bài 6):
+1. `test_web_client_ui_renders`: Giao diện Web Client tại `/` trả về HTTP 200 kèm các phần tử chính.
+2. `test_service_info_schema_and_swagger`: Endpoint `/service-info/`, OpenAPI schema và Swagger UI hoạt động.
+3. `test_health_check_reports_all_services`: Kiểm tra health check 4 dịch vụ SOA (`:8000`–`:8003`).
+4. `test_health_check_handles_offline_service`: Báo `degraded` an toàn khi một dịch vụ ngoại tuyến.
+5. `test_protected_endpoints_require_bearer_token`: Chặn `401 Unauthorized` khi thiếu Bearer token.
+6. `test_workflow_login_base64_success`: Đăng nhập mã hóa Base64 và xác thực token qua Auth Service.
+7. `test_workflow_login_md5_wrong_password_returns_401`: Truyền tiếp lỗi 401 khi sai mật khẩu MD5.
+8. `test_get_workflow_products_enriches_stock_status`: Lấy sản phẩm từ Product Service và gắn trạng thái tồn kho.
+9. `test_checkout_orchestrates_exact_lab6_sequence`: Gọi đúng chuỗi `GET /products/:id` → `POST /orders` → `POST /order_items` → `PUT /products/:id`.
+10. `test_checkout_insufficient_stock_stops_before_creating_order`: Dừng ngay `400 Bad Request` nếu thiếu tồn kho.
+11. `test_checkout_rollback_when_order_item_fails`: Tự động xóa đơn hàng nếu bước thêm mặt hàng thất bại.
+12. `test_checkout_rollback_when_put_product_fails`: Hoàn kho sản phẩm trước và xóa đơn nếu bước cập nhật kho thất bại.
+13. `test_update_order_status_completed`: Cập nhật trạng thái đơn hàng sang `completed`.
+14. `test_cannot_complete_cancelled_order`: Từ chối hoàn thành đơn hàng đã bị hủy (`cancelled`).
+15. `test_create_reports_success_and_calls_both_endpoints`: Tạo báo cáo đơn hàng + từng báo cáo sản phẩm chính xác.
+16. `test_create_reports_rejects_duplicate_by_default`: Chặn tạo trùng báo cáo (`409 Conflict`).
+17. `test_create_reports_rollback_on_product_report_error`: Rollback báo cáo đơn hàng nếu tạo báo cáo sản phẩm lỗi.
+18. `test_statistics_aggregates_kpi_and_product_summary`: Tổng hợp KPI và bảng xếp hạng sản phẩm chính xác.
+19. `test_statistics_detail_endpoints`: Lấy chi tiết báo cáo đơn hàng và sản phẩm theo ID.
+20. `test_full_purchase_orchestration_e2e`: Chạy trọn vẹn quy trình 5 bước qua `POST /workflow/full-purchase`.
 
 ---
 
@@ -1112,6 +1194,7 @@ OK
   - Product Service: mặc định 8001
   - Order Service: mặc định 8002
   - Reporting Service: mặc định 8003
+  - Workflow & Web Client Service: mặc định 8004
 
 ---
 
@@ -1119,4 +1202,4 @@ OK
 
 - **Đơn vị đào tạo:** Bộ môn Mạng máy tính & Truyền thông / Kỹ thuật Phần mềm
 - **Môn học:** Phát triển Ứng dụng Phân tán & Web Services (RESTful API)
-- **Tài liệu tham chiếu:** [BÀI THỰC HÀNH SỐ 1.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%201.pdf), [BÀI THỰC HÀNH SỐ 2.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%202.pdf), [BÀI THỰC HÀNH SỐ 3.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%203.pdf), [BÀI THỰC HÀNH SỐ 4.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%204.pdf) và [BÀI THỰC HÀNH SỐ 5.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%205.pdf)
+- **Tài liệu tham chiếu:** [BÀI THỰC HÀNH SỐ 1.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%201.pdf), [BÀI THỰC HÀNH SỐ 2.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%202.pdf), [BÀI THỰC HÀNH SỐ 3.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%203.pdf), [BÀI THỰC HÀNH SỐ 4.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%204.pdf), [BÀI THỰC HÀNH SỐ 5.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%205.pdf) và [BÀI THỰC HÀNH SỐ 6.pdf](file:///d:/CODES/Py/Django_Learning/docs/B%C3%80I%20TH%E1%BB%B0C%20H%C3%80NH%20S%E1%BB%90%206.pdf)

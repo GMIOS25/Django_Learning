@@ -41,7 +41,7 @@ class OrderItemNestedInputSerializer(serializers.Serializer):
         help_text='Tùy chọn. Nếu không truyền, hệ thống sẽ tự động lấy từ Product Service.'
     )
     unit_price = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),
@@ -70,11 +70,16 @@ class OrderItemCreateSerializer(serializers.Serializer):
         help_text='Tùy chọn. Nếu không truyền, hệ thống sẽ tự động lấy từ Product Service.'
     )
     unit_price = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),
         help_text='Tùy chọn. Nếu không truyền, hệ thống sẽ tự động lấy từ Product Service.'
+    )
+    skip_stock_deduction = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text='Tùy chọn. Đặt true nếu quy trình gọi API bên ngoài (Bài 6) sẽ tự gọi PUT /products/<id> để trừ tồn kho, tránh trừ trùng 2 lần.'
     )
 
     def validate_order_id(self, value):
@@ -93,7 +98,7 @@ class OrderItemUpdateSerializer(serializers.Serializer):
         help_text='Số lượng mới'
     )
     unit_price = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),

@@ -16,21 +16,21 @@ class OrderReport(models.Model):
         help_text='ID của đơn hàng (lưu vết để liên kết với dịch vụ quản lý đơn hàng)'
     )
     total_revenue = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='total_revenue',
         help_text='Tổng doanh thu của đơn hàng'
     )
     total_cost = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='total_cost',
         help_text='Tổng chi phí nhập sản phẩm trong đơn hàng'
     )
     total_profit = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='total_profit',
@@ -98,21 +98,21 @@ class ProductReport(models.Model):
         help_text='Tổng số lượng sản phẩm đã bán'
     )
     revenue = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='revenue',
         help_text='Doanh thu từ sản phẩm'
     )
     cost = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='cost',
         help_text='Chi phí nhập sản phẩm'
     )
     profit = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         default=Decimal('0.00'),
         db_column='profit',

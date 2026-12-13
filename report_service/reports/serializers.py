@@ -55,11 +55,16 @@ class OrderReportCreateSerializer(serializers.Serializer):
         help_text='ID của đơn hàng từ Order Service'
     )
     total_cost = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),
         help_text='Tùy chọn. Tổng chi phí vốn/nhập của đơn hàng. Nếu không truyền, hệ thống sẽ tự động tính theo tỷ lệ vốn mặc định 70% doanh thu.'
+    )
+    auto_create_product_reports = serializers.BooleanField(
+        required=False,
+        default=True,
+        help_text='Tùy chọn (mặc định true). Đặt false nếu quy trình bên ngoài (Bài 6) sẽ chủ động gọi POST /reports/products cho từng sản phẩm để tránh tạo trùng.'
     )
 
 
@@ -81,14 +86,14 @@ class ProductReportCreateSerializer(serializers.Serializer):
         help_text='Số lượng sản phẩm đã bán. Nếu không truyền, hệ thống sẽ tự động tính từ Order Service.'
     )
     revenue = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),
         help_text='Doanh thu từ sản phẩm. Nếu không truyền, hệ thống sẽ tự động tính.'
     )
     cost = serializers.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         required=False,
         min_value=Decimal('0.00'),

@@ -195,6 +195,23 @@ class ProductServiceTests(TestCase):
         self.sample_product.refresh_from_db()
         self.assertEqual(self.sample_product.quantity, 99)
 
+    def test_update_product_put_partial_quantity_success(self):
+        """Cập nhật số lượng tồn kho qua PUT chỉ truyền quantity (phục vụ Bài 6) trả về HTTP 200 OK."""
+        original_name = self.sample_product.name
+        original_price = self.sample_product.price
+        payload = {"quantity": 7}
+        response = self.client.put(
+            f'/products/{self.sample_product.id}',
+            payload,
+            format='json',
+            **self.auth_headers
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.sample_product.refresh_from_db()
+        self.assertEqual(self.sample_product.quantity, 7)
+        self.assertEqual(self.sample_product.name, original_name)
+        self.assertEqual(self.sample_product.price, original_price)
+
     def test_delete_product_success(self):
         """Xóa sản phẩm theo ID trả về HTTP 200 OK và sản phẩm biến mất khỏi DB."""
         product_id = self.sample_product.id

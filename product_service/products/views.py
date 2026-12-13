@@ -162,7 +162,7 @@ def product_detail_update_delete_view(request, pk):
         }, status=status.HTTP_200_OK)
 
     elif request.method in ['PUT', 'PATCH']:
-        partial = (request.method == 'PATCH')
+        partial = True
         serializer = ProductSerializer(product, data=request.data, partial=partial)
         if not serializer.is_valid():
             return Response({

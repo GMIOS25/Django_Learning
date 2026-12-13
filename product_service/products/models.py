@@ -22,7 +22,7 @@ class Product(models.Model):
         help_text='Mô tả sản phẩm'
     )
     price = models.DecimalField(
-        max_digits=10,
+        max_digits=14,
         decimal_places=2,
         db_column='price',
         help_text='Giá sản phẩm'

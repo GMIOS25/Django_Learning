@@ -1,0 +1,331 @@
+{
+  "info": {
+    "name": "Lab 6 — SOA Sales Workflow & Testing Collection",
+    "_postman_id": "6f7b9a10-2026-4b06-9a00-soa123456789",
+    "description": "Bộ sưu tập kiểm thử đầy đủ quy trình Bài Thực Hành Số 6 kết nối 5 dịch vụ SOA:\n- Auth Service (:8000)\n- Product Service (:8001)\n- Order Service (:8002)\n- Reporting Service (:8003)\n- Sales Workflow & Client Service (:8004)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "auth_url", "value": "http://localhost:8000" },
+    { "key": "product_url", "value": "http://localhost:8001" },
+    { "key": "order_url", "value": "http://localhost:8002" },
+    { "key": "report_url", "value": "http://localhost:8003" },
+    { "key": "workflow_url", "value": "http://localhost:8004" },
+    { "key": "jwt_token", "value": "" },
+    { "key": "product_id", "value": "1" },
+    { "key": "product_price", "value": "42500000.00" },
+    { "key": "product_new_qty", "value": "9" },
+    { "key": "order_id", "value": "1" },
+    { "key": "order_report_id", "value": "1" },
+    { "key": "product_report_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "0. Auth Service — Đăng nhập lấy JWT Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login HTTP 200', function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "if (json.token) { pm.collectionVariables.set('jwt_token', json.token); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userName\": \"testuser\",\n  \"password\": \"MTIzNDU2\"\n}"
+        },
+        "url": "{{auth_url}}/login"
+      }
+    },
+    {
+      "name": "A. Quy trình trực tiếp qua từng Service (Bài 6)",
+      "item": [
+        {
+          "name": "Bước 1: GET /products — Khách hàng chọn sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GET /products HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var list = pm.response.json().data || [];",
+                  "if (list.length > 0) {",
+                  "  var p = list[0];",
+                  "  pm.collectionVariables.set('product_id', String(p.id));",
+                  "  pm.collectionVariables.set('product_price', String(p.price));",
+                  "  pm.collectionVariables.set('product_new_qty', String(Math.max(0, Number(p.quantity) - 1)));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{product_url}}/products"
+          }
+        },
+        {
+          "name": "Bước 2a: POST /orders — Tạo đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('POST /orders HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var d = pm.response.json().data;",
+                  "if (d && d.id) { pm.collectionVariables.set('order_id', String(d.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Nguyễn Văn An\",\n  \"customer_email\": \"an.nguyen@example.com\",\n  \"status\": \"pending\"\n}"
+            },
+            "url": "{{order_url}}/orders"
+          }
+        },
+        {
+          "name": "Bước 2b: POST /order_items — Thêm sản phẩm vào đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('POST /order_items HTTP 201', function () { pm.response.to.have.status(201); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": {{order_id}},\n  \"product_id\": {{product_id}},\n  \"quantity\": 1,\n  \"unit_price\": \"{{product_price}}\",\n  \"skip_stock_deduction\": true\n}"
+            },
+            "url": "{{order_url}}/order_items"
+          }
+        },
+        {
+          "name": "Bước 2c: PUT /products/:id — Cập nhật lại số lượng sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('PUT /products/:id HTTP 200', function () { pm.response.to.have.status(200); });"],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": {{product_new_qty}}\n}"
+            },
+            "url": "{{product_url}}/products/{{product_id}}"
+          }
+        },
+        {
+          "name": "Bước 3: PUT /orders/:id — Cập nhật trạng thái completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('PUT /orders/:id HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Status is completed', function () { pm.expect(pm.response.json().data.status).to.eql('completed'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            },
+            "url": "{{order_url}}/orders/{{order_id}}"
+          }
+        },
+        {
+          "name": "Bước 4a: POST /reports/orders — Tạo báo cáo đơn hàng",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('POST /reports/orders HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var d = pm.response.json().data;",
+                  "if (d && d.id) { pm.collectionVariables.set('order_report_id', String(d.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": {{order_id}},\n  \"auto_create_product_reports\": false\n}"
+            },
+            "url": "{{report_url}}/reports/orders"
+          }
+        },
+        {
+          "name": "Bước 4b: POST /reports/products — Tạo báo cáo sản phẩm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('POST /reports/products HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "var d = pm.response.json().data;",
+                  "if (d && d.id) { pm.collectionVariables.set('product_report_id', String(d.id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_report_id\": {{order_report_id}},\n  \"product_id\": {{product_id}},\n  \"total_sold\": 1,\n  \"revenue\": \"{{product_price}}\"\n}"
+            },
+            "url": "{{report_url}}/reports/products"
+          }
+        },
+        {
+          "name": "Bước 5a: GET /reports/orders — Danh sách báo cáo đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{report_url}}/reports/orders"
+          }
+        },
+        {
+          "name": "Bước 5b: GET /reports/orders/:id — Chi tiết báo cáo đơn hàng",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{report_url}}/reports/orders/{{order_report_id}}"
+          }
+        },
+        {
+          "name": "Bước 5c: GET /reports/products — Danh sách báo cáo sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{report_url}}/reports/products"
+          }
+        },
+        {
+          "name": "Bước 5d: GET /reports/products/:id — Chi tiết báo cáo sản phẩm",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{report_url}}/reports/products/{{product_report_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B. Điều phối qua Workflow Service (:8004)",
+      "item": [
+        {
+          "name": "Health Check 4 Dịch vụ SOA",
+          "request": {
+            "method": "GET",
+            "url": "{{workflow_url}}/workflow/health"
+          }
+        },
+        {
+          "name": "Đăng nhập qua Workflow Service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Workflow login 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('jwt_token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"testuser\",\n  \"password\": \"123456\",\n  \"encode_mode\": \"base64\"\n}"
+            },
+            "url": "{{workflow_url}}/workflow/login"
+          }
+        },
+        {
+          "name": "Chạy trọn vẹn quy trình 5 bước (POST /workflow/full-purchase)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Phạm Minh Tuấn\",\n  \"customer_email\": \"tuan.pham@example.com\",\n  \"items\": [\n    {\"product_id\": 1, \"quantity\": 1}\n  ],\n  \"auto_complete\": true,\n  \"auto_report\": true\n}"
+            },
+            "url": "{{workflow_url}}/workflow/full-purchase"
+          }
+        },
+        {
+          "name": "Xem thống kê tổng hợp (GET /workflow/statistics)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": "{{workflow_url}}/workflow/statistics"
+          }
+        }
+      ]
+    }
+  ]
+}

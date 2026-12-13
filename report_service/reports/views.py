@@ -125,6 +125,7 @@ def order_reports_list_create_view(request):
 
         order_id = serializer.validated_data['order_id']
         custom_cost = serializer.validated_data.get('total_cost')
+        auto_create_product_reports = serializer.validated_data.get('auto_create_product_reports', True)
 
         # Gọi sang Order Service (cổng 8002) để lấy dữ liệu đơn hàng
         order_data, err = OrderServiceClient.get_order(order_id, token=token)
@@ -150,21 +151,22 @@ def order_reports_list_create_view(request):
                     total_cost=total_cost,
                 )
 
-                # Tự động tạo các product_reports tương ứng từ items của đơn hàng
-                items = order_data.get('items', [])
-                for item in items:
-                    pid = item.get('product_id')
-                    qty = item.get('quantity', 1)
-                    item_rev = Decimal(str(item.get('total_price', 0)))
-                    item_cost = (item_rev * Decimal('0.70')).quantize(Decimal('0.01'))
+                # Tự động tạo các product_reports tương ứng từ items của đơn hàng (khi bật auto_create_product_reports)
+                if auto_create_product_reports:
+                    items = order_data.get('items', [])
+                    for item in items:
+                        pid = item.get('product_id')
+                        qty = item.get('quantity', 1)
+                        item_rev = Decimal(str(item.get('total_price', 0)))
+                        item_cost = (item_rev * Decimal('0.70')).quantize(Decimal('0.01'))
 
-                    ProductReport.objects.create(
-                        order_report=order_report,
-                        product_id=pid,
-                        total_sold=qty,
-                        revenue=item_rev,
-                        cost=item_cost,
-                    )
+                        ProductReport.objects.create(
+                            order_report=order_report,
+                            product_id=pid,
+                            total_sold=qty,
+                            revenue=item_rev,
+                            cost=item_cost,
+                        )
 
             response_serializer = OrderReportSerializer(order_report)
             return Response({

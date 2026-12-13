@@ -64,7 +64,7 @@ ASGI_APPLICATION = 'product_project.asgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'products_db.sqlite3',
+        'NAME': os.environ.get('PRODUCT_DB_PATH', str(BASE_DIR / 'products_db.sqlite3')),
     }
 }
 

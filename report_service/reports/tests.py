@@ -179,6 +179,20 @@ class ReportingServiceTests(TestCase):
         self.assertEqual(Decimal(data['total_cost']), Decimal("15000000.00"))
         self.assertEqual(Decimal(data['total_profit']), Decimal("5000000.00"))
 
+    def test_create_order_report_without_auto_product_reports(self):
+        """Tạo báo cáo đơn hàng với auto_create_product_reports=False không tự sinh product_reports con."""
+        payload = {
+            "order_id": 10,
+            "total_cost": "14000000.00",
+            "auto_create_product_reports": False
+        }
+        response = self.client.post('/reports/orders', data=payload, format='json', **self.auth_headers)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        data = response.json()['data']
+        self.assertEqual(Decimal(data['total_cost']), Decimal("14000000.00"))
+        self.assertEqual(Decimal(data['total_profit']), Decimal("6000000.00"))
+        self.assertEqual(len(data['product_reports']), 0)
+
     def test_create_order_report_order_not_found(self):
         """Tạo báo cáo cho đơn hàng không tồn tại trên Order Service trả về lỗi."""
         self.patch_get_order.return_value = (None, "Không tìm thấy đơn hàng với ID 99 trên Order Service.")
